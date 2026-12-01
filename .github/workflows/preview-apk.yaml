@@ -41,10 +41,29 @@ jobs:
       - name: Run Flutter tests
         run: flutter test --no-pub --suppress-analytics
 
+      - name: Configure Android preview signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/retropod-preview.jks
+          cat << EOF > android/key.properties
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=retropod-preview.jks
+          EOF
+
       - name: Build Android APK
+        env:
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
         run: >
           flutter build apk --release --flavor=production
-          --target=lib/main.dart --no-pub --suppress-analytics
+          --target=lib/main.dart
+          --dart-define=SPOTIFY_CLIENT_ID="$SPOTIFY_CLIENT_ID"
+          --no-pub --suppress-analytics
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
