@@ -1,0 +1,54 @@
+name: Preview Spotify APK Build
+
+on:
+  push:
+    branches:
+      - preview/spotify-apk
+
+jobs:
+  verify_and_build_apk:
+    name: Analyze, Test, and Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.9'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get --suppress-analytics
+
+      - name: Run build_runner
+        run: flutter pub run build_runner build --delete-conflicting-outputs
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Analyze Dart code
+        run: dart analyze --no-fatal-warnings
+
+      - name: Run Flutter tests
+        run: flutter test --no-pub --suppress-analytics
+
+      - name: Build Android APK
+        run: >
+          flutter build apk --release --flavor=production
+          --target=lib/main.dart --no-pub --suppress-analytics
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RetroPod-Spotify-Preview-APK
+          path: build/app/outputs/flutter-apk/app-production-release.apk
+          if-no-files-found: error
