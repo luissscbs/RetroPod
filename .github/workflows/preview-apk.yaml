@@ -54,11 +54,17 @@ jobs:
             "$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n')" \
             "$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n')" > android/key.properties
 
-      - name: Build Android APK
+      - name: Build Android APK (FOSS production flavor)
+        run: >
+          flutter build apk --release --flavor=production
+          --target=lib/main.dart
+          --no-pub --suppress-analytics
+
+      - name: Build Android APK (Spotify flavor)
         env:
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
         run: >
-          flutter build apk --release --flavor=production
+          flutter build apk --release --flavor=spotify
           --target=lib/main.dart
           --dart-define=SPOTIFY_CLIENT_ID="$(printf '%s' "$SPOTIFY_CLIENT_ID" | tr -d '\r\n')"
           --no-pub --suppress-analytics
@@ -67,5 +73,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: RetroPod-Spotify-Preview-APK
-          path: build/app/outputs/flutter-apk/app-production-release.apk
+          path: build/app/outputs/flutter-apk/app-spotify-release.apk
           if-no-files-found: error
