@@ -60,6 +60,21 @@ jobs:
           --target=lib/main.dart
           --no-pub --suppress-analytics
 
+      - name: Verify production flavor did not download Spotify AAR and check generic assembleRelease wiring
+        run: |
+          if [ -e build/app/spotify-m2 ]; then
+            echo "ERROR: production flavor created build/app/spotify-m2"
+            exit 1
+          fi
+          DRY_RUN_OUT="$(cd android && ./gradlew :app:assembleRelease --dry-run)"
+          echo "$DRY_RUN_OUT" | grep ":app:downloadSpotifyAppRemoteAar"
+
+      - name: Verify generic Gradle assembleRelease downloads Spotify AAR without spotify in task name
+        run: |
+          cd android
+          ./gradlew :app:assembleRelease
+          test -f ../build/app/spotify-m2/com/spotify/android/spotify-app-remote/0.8.0/spotify-app-remote-0.8.0.aar
+
       - name: Build Android APK (Spotify flavor)
         env:
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
